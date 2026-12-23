@@ -1,0 +1,53 @@
+{
+  "name": "alertas-serverless",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Avisos de tareas periódicas con Node.js, AWS Lambda, SQS y DynamoDB",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "build": "nest build",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc",
+    "test": "jest test/unit",
+    "test:integracion": "NODE_OPTIONS=--experimental-vm-modules jest test/integracion",
+    "local": "docker compose up -d --wait && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env scripts/crear-tabla.ts && npm run build && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env scripts/levantar.ts",
+    "datos": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env scripts/cargar-datos.ts",
+    "token": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env scripts/emitir-token.ts",
+    "programar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env scripts/programar.ts",
+    "colas": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env scripts/ver-colas.ts",
+    "empaquetar": "sh scripts/empaquetar.sh",
+    "probar:paquetes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/probar-paquetes.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@nestjs/cli": "12.1.0",
+    "@nestjs/testing": "12.7.6",
+    "@types/aws-lambda": "8.10.166",
+    "@types/jest": "30.0.0",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "jest": "30.5.2",
+    "ts-jest": "29.4.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "3.1197.0",
+    "@aws-sdk/client-sqs": "3.1197.0",
+    "@aws-sdk/client-ssm": "3.1197.0",
+    "@aws-sdk/lib-dynamodb": "3.1197.0",
+    "@codegenie/serverless-express": "5.0.0",
+    "@nestjs/common": "12.7.6",
+    "@nestjs/core": "12.7.6",
+    "@nestjs/jwt": "12.0.6",
+    "@nestjs/platform-express": "12.7.6",
+    "@nestjs/swagger": "12.2.0",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  }
+}

@@ -1,0 +1,22 @@
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.2
+    # -sharedDb: los mismos datos para cualquier credencial. -inMemory: se borran al detenerlo.
+    command: -jar DynamoDBLocal.jar -sharedDb -inMemory
+    ports: ['127.0.0.1:8000:8000']
+    healthcheck:
+      # Responde 400 a una petición sin firma, y eso basta para saber que está activo.
+      test: ['CMD-SHELL', 'curl -s http://localhost:8000 > /dev/null']
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  elasticmq:
+    image: softwaremill/elasticmq-native:1.7.1
+    volumes: ['./scripts/elasticmq.conf:/opt/elasticmq.conf:ro']
+    ports: ['127.0.0.1:9324:9324']
+    healthcheck:
+      test: ['CMD-SHELL', 'nc -z localhost 9324']
+      interval: 1s
+      timeout: 3s
+      retries: 30

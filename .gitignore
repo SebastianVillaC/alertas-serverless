@@ -1,0 +1,23 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+mise.local.toml
+
+# Terraform: el estado y las variables pueden contener secretos
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+
+# Paquetes de las Lambdas
+build/
