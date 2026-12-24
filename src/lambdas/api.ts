@@ -1,4 +1,5 @@
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
+import { ConsoleLogger } from '@nestjs/common';
 import serverlessExpress from '@codegenie/serverless-express';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2, Context } from 'aws-lambda';
 import { crearApp } from '../api/crear-app';
@@ -16,7 +17,7 @@ async function leerSecretoJwt(): Promise<string> {
 
 async function iniciar(): Promise<Handler> {
   const configuracion = configuracionApi({ ...process.env, JWT_SECRETO: await leerSecretoJwt() });
-  const app = await crearApp(configuracion, ['warn', 'error']);
+  const app = await crearApp(configuracion, new ConsoleLogger({ json: true, logLevels: ['warn', 'error'] }));
   await app.init();
   return serverlessExpress({ app: app.getHttpAdapter().getInstance() as never }) as unknown as Handler;
 }

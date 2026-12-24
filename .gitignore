@@ -21,3 +21,6 @@ crash.log
 
 # Paquetes de las Lambdas
 build/
+
+# Solo para crear la base la primera vez
+backend_override.tf

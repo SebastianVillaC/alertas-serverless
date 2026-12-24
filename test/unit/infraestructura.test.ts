@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { SQSClient, type SendMessageBatchCommand } from '@aws-sdk/client-sqs';
 import { crearFecha } from '../../src/dominio/fecha';
 import { configuracionApi, configuracionNotificador } from '../../src/infraestructura/configuracion';
+import { registrar } from '../../src/infraestructura/registro';
 import { RelojDelSistema } from '../../src/infraestructura/reloj';
 import { ColaAvisosSqs } from '../../src/infraestructura/sqs/cola-avisos';
 import { NotificadorWebhook } from '../../src/infraestructura/webhook';
@@ -118,4 +119,15 @@ describe('configuración', () => {
   it('exige un secreto JWT de al menos 32 bytes', () => {
     expect(() => configuracionApi({ TABLA: 't', JWT_SECRETO: 'corto' })).toThrow('32 bytes');
   });
+});
+
+it('registra texto JSON en local y un objeto cuando Lambda usa formato JSON', () => {
+  const info = jest.spyOn(console, 'info').mockImplementation(() => undefined);
+  registrar('info', 'prueba', { total: 1 });
+  process.env['AWS_LAMBDA_LOG_FORMAT'] = 'JSON';
+  registrar('info', 'prueba', { total: 1 });
+  delete process.env['AWS_LAMBDA_LOG_FORMAT'];
+
+  const linea = { nivel: 'info', evento: 'prueba', total: 1 };
+  expect(info.mock.calls).toEqual([[JSON.stringify(linea)], [linea]]);
 });

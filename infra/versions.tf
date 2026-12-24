@@ -11,6 +11,12 @@ terraform {
       version = "2.8.1"
     }
   }
+
+  # El bucket y la región se pasan al iniciar, para no publicar el número de la cuenta.
+  backend "s3" {
+    key          = "app/terraform.tfstate"
+    use_lockfile = true
+  }
 }
 
 provider "aws" {

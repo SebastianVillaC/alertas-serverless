@@ -31,3 +31,9 @@ variable "jwt_parametro" {
     error_message = "El nombre debe empezar con /."
   }
 }
+
+variable "correo_alertas" {
+  description = "Correo que recibe las alarmas."
+  type        = string
+  sensitive   = true
+}
