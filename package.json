@@ -18,7 +18,8 @@
     "programar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env scripts/programar.ts",
     "colas": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env scripts/ver-colas.ts",
     "empaquetar": "sh scripts/empaquetar.sh",
-    "probar:paquetes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/probar-paquetes.ts"
+    "probar:paquetes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/probar-paquetes.ts",
+    "medir": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/medir.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
