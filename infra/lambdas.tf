@@ -4,7 +4,12 @@ locals {
       handler = "dist/lambdas/api.handler"
       tiempo  = 15
       memoria = 1024 # Más memoria también da más CPU, y NestJS arranca más rápido.
-      entorno = { JWT_PARAMETRO = var.jwt_parametro }
+      entorno = {
+        JWT_PARAMETRO = var.jwt_parametro
+        # NestJS 12 solo existe como ESM y nuestro código es CommonJS. Node 26 permite cargarlo con
+        # require(), pero Lambda lo desactiva si no se pide aquí.
+        NODE_OPTIONS = "--experimental-require-module"
+      }
     }
     programador = {
       handler = "index.handler"

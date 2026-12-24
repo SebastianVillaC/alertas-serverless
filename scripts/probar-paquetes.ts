@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { CreateQueueCommand, DeleteQueueCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { ReceptorWebhook } from './receptor-webhook.ts';
@@ -37,6 +39,23 @@ Object.assign(process.env, {
 });
 
 type Respuesta = { statusCode: number; body: string };
+
+/**
+ * Lambda desactiva opciones que Node trae activas, como cargar ESM con require(). Aquí se carga
+ * cada paquete con esas restricciones y con el NODE_OPTIONS que Terraform le da a la API.
+ */
+async function cargarComoLambda(carpeta: string): Promise<void> {
+  const terraform = await readFile('infra/lambdas.tf', 'utf8');
+  const opcionesApi = /NODE_OPTIONS\s*=\s*"([^"]*)"/.exec(terraform)?.[1] ?? '';
+  const paquetes = [['api/dist/lambdas/api.js', opcionesApi], ['programador/index.js', ''], ['notificador/index.js', '']] as const;
+
+  await Promise.all(paquetes.map(async ([ruta, opciones]) => {
+    const requireEsm = opciones.includes('--experimental-require-module') ? [] : ['--no-experimental-require-module'];
+    const codigo = `process.exit(typeof require(${JSON.stringify(join(carpeta, ruta))}).handler === 'function' ? 0 : 1)`;
+    await promisify(execFile)(process.execPath, ['--no-experimental-detect-module', ...requireEsm, '-e', codigo]);
+  }));
+  console.log('Los tres paquetes cargan con las restricciones de Lambda');
+}
 
 async function probar(carpeta: string): Promise<void> {
   const cargar = async (ruta: string) =>
@@ -96,6 +115,7 @@ async function principal(): Promise<void> {
     await cp('build', carpeta, { recursive: true, verbatimSymlinks: true });
     await crearTabla(new DynamoDBClient({ endpoint: process.env['DYNAMODB_ENDPOINT'] ?? '' }), NOMBRE);
     await new SQSClient().send(new CreateQueueCommand({ QueueName: NOMBRE }));
+    await cargarComoLambda(carpeta);
     await probar(carpeta);
     await new SQSClient().send(new DeleteQueueCommand({ QueueUrl: process.env['COLA_URL'] }));
     console.log('Los tres paquetes funcionan');
