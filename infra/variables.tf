@@ -10,13 +10,43 @@ variable "nombre" {
   default     = "alertas"
 }
 
-variable "webhook_url" {
-  description = "Destino de los avisos. Queda en el estado de Terraform: trátalo como secreto."
+variable "canal" {
+  description = "Cómo se envían los avisos: webhook o correo."
   type        = string
+  default     = "webhook"
+
+  validation {
+    condition     = contains(["webhook", "correo"], var.canal)
+    error_message = "El canal debe ser webhook o correo."
+  }
+}
+
+variable "correo_remitente" {
+  description = "Remitente de los avisos por correo, de un dominio verificado en Resend."
+  type        = string
+  default     = ""
   sensitive   = true
 
   validation {
-    condition     = startswith(var.webhook_url, "https://")
+    condition     = var.canal != "correo" || strcontains(var.correo_remitente, "@")
+    error_message = "El canal correo necesita un remitente."
+  }
+}
+
+variable "resend_parametro" {
+  description = "Nombre del parámetro de SSM con la clave de Resend. Se crea fuera de Terraform."
+  type        = string
+  default     = "/alertas/resend-clave"
+}
+
+variable "webhook_url" {
+  description = "Destino de los avisos por webhook. Queda en el estado de Terraform: trátalo como secreto."
+  type        = string
+  default     = ""
+  sensitive   = true
+
+  validation {
+    condition     = var.canal != "webhook" || startswith(var.webhook_url, "https://")
     error_message = "El webhook debe usar https."
   }
 }

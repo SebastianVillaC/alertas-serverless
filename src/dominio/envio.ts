@@ -1,6 +1,6 @@
 import type { Fecha } from './fecha';
 
-export type Canal = 'webhook';
+export type Canal = 'webhook' | 'correo';
 
 /** Identifica un aviso: a lo sumo uno por tarea, regla, fecha y canal. */
 export interface ClaveEnvio {

@@ -1,4 +1,4 @@
-import { createServer, type RequestListener, type Server } from 'node:http';
+import { createServer, type IncomingHttpHeaders, type RequestListener, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { SQSClient, type SendMessageBatchCommand } from '@aws-sdk/client-sqs';
 import { crearFecha } from '../../src/dominio/fecha';
@@ -6,6 +6,7 @@ import { configuracionApi, configuracionNotificador } from '../../src/infraestru
 import { registrar } from '../../src/infraestructura/registro';
 import { RelojDelSistema } from '../../src/infraestructura/reloj';
 import { ColaAvisosSqs } from '../../src/infraestructura/sqs/cola-avisos';
+import { NotificadorCorreoResend } from '../../src/infraestructura/correo-resend';
 import { NotificadorWebhook } from '../../src/infraestructura/webhook';
 import { unaTarea } from '../apoyo/datos';
 
@@ -87,7 +88,58 @@ describe('NotificadorWebhook', () => {
 
   it('si no puede conectarse, el error no muestra la URL', async () => {
     const envio = new NotificadorWebhook('http://127.0.0.1:1/secreto', 500).enviar(unaTarea(), HOY, 'clave');
-    await expect(envio).rejects.toThrow(/^No se pudo conectar con el webhook$/);
+    await expect(envio).rejects.toThrow(/^El webhook no aceptó la conexión$/);
+  });
+});
+
+describe('NotificadorCorreoResend', () => {
+  /** Resend simulado: guarda la petición y responde con `codigo`. */
+  async function enviar(codigo: number, titulo = 'Renovar', venceEl = '2026-03-13') {
+    const recibido = { headers: {} as IncomingHttpHeaders, cuerpo: {} as Record<string, unknown> };
+    const servidor = createServer((peticion, respuesta) => {
+      let texto = '';
+      peticion.on('data', (parte: Buffer) => (texto += parte.toString()));
+      peticion.on('end', () => {
+        Object.assign(recibido, { headers: peticion.headers, cuerpo: JSON.parse(texto) as unknown });
+        respuesta.writeHead(codigo).end('{"message":"ana@example.com no es válido"}');
+      });
+    });
+    await new Promise<void>((listo) => servidor.listen(0, '127.0.0.1', listo));
+    const url = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}/`;
+    try {
+      await new NotificadorCorreoResend('re_clave', 'Alertas <avisos@example.com>', 500, url)
+        .enviar(unaTarea({ titulo, venceEl }), HOY, 'tarea#fecha');
+    } finally {
+      servidor.closeAllConnections();
+      servidor.close();
+    }
+    return recibido;
+  }
+
+  it('envía el aviso al responsable con la clave de idempotencia', async () => {
+    const { headers, cuerpo } = await enviar(200);
+    expect(headers).toMatchObject({ authorization: 'Bearer re_clave', 'idempotency-key': 'tarea#fecha' });
+    expect(cuerpo).toEqual({
+      from: 'Alertas <avisos@example.com>',
+      to: ['ana@example.com'],
+      subject: 'Renovar: vence en 3 días',
+      text: 'Hola, Ana Ficticia:\n\nLa tarea "Renovar" vence en 3 días (2026-03-13).\n',
+    });
+  });
+
+  it.each([
+    ['2026-03-10', 'vence hoy'], ['2026-03-11', 'vence en 1 día'],
+    ['2026-03-09', 'venció hace 1 día'], ['2026-03-05', 'venció hace 5 días'],
+  ])('si vence el %s dice "%s"', async (venceEl, texto) => {
+    expect((await enviar(200, 'T', venceEl)).cuerpo['subject']).toBe(`T: ${texto}`);
+  });
+
+  it('deja el asunto en una sola línea', async () => {
+    expect((await enviar(200, 'Uno\r\nBcc: otro')).cuerpo['subject']).toBe('Uno Bcc: otro: vence en 3 días');
+  });
+
+  it.each([409, 422, 429, 500])('falla si Resend responde %s, sin mostrar su respuesta', async (codigo) => {
+    await expect(enviar(codigo)).rejects.toThrow(new RegExp(`^Resend respondió ${codigo}$`));
   });
 });
 
@@ -101,10 +153,12 @@ it('el reloj usa la fecha de Bogotá, no la de UTC', () => {
 });
 
 describe('configuración', () => {
-  const base = { TABLA: 't', WEBHOOK_URL: 'https://example.com', WEBHOOK_ESPERA_MS: '5000', RESERVA_MS: '90000' };
+  const base = { TABLA: 't', WEBHOOK_URL: 'https://example.com', ENVIO_ESPERA_MS: '5000', RESERVA_MS: '90000' };
 
   it('acepta valores correctos', () => {
-    expect(configuracionNotificador(base)).toMatchObject({ webhookEsperaMs: 5000, reservaMs: 90_000 });
+    expect(configuracionNotificador(base)).toMatchObject({
+      destino: { canal: 'webhook', url: 'https://example.com' }, esperaMs: 5000, reservaMs: 90_000,
+    });
   });
 
   it.each([
@@ -112,6 +166,9 @@ describe('configuración', () => {
     ['webhook sin cifrar', { WEBHOOK_URL: 'http://example.com' }, 'https'],
     ['reserva menor que la espera', { RESERVA_MS: '4000' }, 'mayor'],
     ['número inválido', { RESERVA_MS: 'abc' }, 'entero'],
+    ['canal desconocido', { CANAL: 'sms' }, 'CANAL'],
+    ['correo sin remitente', { CANAL: 'correo', RESEND_CLAVE: 'c' }, 'CORREO_REMITENTE'],
+    ['correo sin clave', { CANAL: 'correo', CORREO_REMITENTE: 'a@example.com' }, 'RESEND_CLAVE'],
   ])('falla al arrancar: %s', (_caso, cambios, mensaje) => {
     expect(() => configuracionNotificador({ ...base, ...cambios })).toThrow(mensaje);
   });

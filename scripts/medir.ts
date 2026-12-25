@@ -103,9 +103,9 @@ async function mensajesEn(QueueUrl: string): Promise<number> {
   return Number(a['ApproximateNumberOfMessages']) + Number(a['ApproximateNumberOfMessagesNotVisible']);
 }
 
-/** SQS da cifras aproximadas: se exige ver la cola vacía cinco veces seguidas. */
+/** SQS da cifras aproximadas y a veces dice cero antes de tiempo: se exige verla vacía 30 segundos. */
 async function esperarColaVacia(url: string): Promise<void> {
-  for (let vacia = 0; vacia < 5; await esperar(1000)) vacia = (await mensajesEn(url)) === 0 ? vacia + 1 : 0;
+  for (let vacia = 0; vacia < 30; await esperar(1000)) vacia = (await mensajesEn(url)) === 0 ? vacia + 1 : 0;
 }
 
 async function ronda(fecha: string, conFallos: boolean): Promise<void> {

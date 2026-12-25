@@ -21,11 +21,16 @@ locals {
       handler = "index.handler"
       tiempo  = local.notificador_s
       memoria = 256
-      entorno = {
-        WEBHOOK_URL       = var.webhook_url
-        WEBHOOK_ESPERA_MS = tostring(local.webhook_espera_s * 1000)
-        RESERVA_MS        = tostring(local.reserva_s * 1000)
-      }
+      entorno = merge({
+        CANAL           = var.canal
+        ENVIO_ESPERA_MS = tostring(local.envio_espera_s * 1000)
+        RESERVA_MS      = tostring(local.reserva_s * 1000)
+        }, local.por_correo ? {
+        CORREO_REMITENTE = var.correo_remitente
+        RESEND_PARAMETRO = var.resend_parametro
+        } : {
+        WEBHOOK_URL = var.webhook_url
+      })
     }
   }
 }

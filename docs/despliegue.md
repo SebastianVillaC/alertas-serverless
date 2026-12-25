@@ -38,6 +38,17 @@ aws ssm put-parameter --region us-east-1 --name /alertas/jwt-secreto --type Secu
   --value "$(openssl rand -base64 48)"
 ```
 
+## Opcional: avisos por correo
+Con un dominio verificado en [Resend](https://resend.com/domains), crea una clave con permiso **Sending access** y guárdala sin que quede en el historial de la terminal:
+
+```sh
+read -rs "CLAVE?Clave de Resend: "
+aws ssm put-parameter --region us-east-1 --name /alertas/resend-clave --type SecureString --value "$CLAVE"
+unset CLAVE
+```
+
+Después, en el entorno `produccion` de GitHub, crea la **variable** `CANAL` con el valor `correo` y el **secreto** `CORREO_REMITENTE`, por ejemplo `Alertas <avisos@tu-dominio>`. Para volver al webhook, cambia `CANAL` a `webhook`.
+
 ## 3. Configurar GitHub
 En **Settings → Environments**, crea `produccion`:
 
@@ -68,10 +79,11 @@ aws lambda invoke --region us-east-1 --function-name alertas-programador \
 ```
 
 ## 6. Borrar todo
-Ejecuta el flujo con `destroy`: borra la aplicación y sus datos. Después, borra el secreto:
+Ejecuta el flujo con `destroy`: borra la aplicación y sus datos. Después, borra los secretos:
 
 ```sh
 aws ssm delete-parameter --region us-east-1 --name /alertas/jwt-secreto
+aws ssm delete-parameter --region us-east-1 --name /alertas/resend-clave   # si usaste correo
 ```
 
 La base se conserva porque guarda el estado y casi no tiene costo.

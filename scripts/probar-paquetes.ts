@@ -34,7 +34,7 @@ Object.assign(process.env, {
   COLA_URL: `http://127.0.0.1:9324/000000000000/${NOMBRE}`,
   JWT_PARAMETRO: '/alertas/jwt-secreto',
   WEBHOOK_URL: `http://127.0.0.1:${PUERTO_WEBHOOK}/avisos`,
-  WEBHOOK_ESPERA_MS: '2000',
+  ENVIO_ESPERA_MS: '2000',
   RESERVA_MS: '3000',
 });
 

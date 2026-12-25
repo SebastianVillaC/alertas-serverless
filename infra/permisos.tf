@@ -2,24 +2,26 @@ data "aws_caller_identity" "actual" {}
 
 locals {
   indice_arn = "${aws_dynamodb_table.alertas.arn}/index/GSI1"
-  jwt_arn    = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.actual.account_id}:parameter${var.jwt_parametro}"
+  ssm_arn    = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.actual.account_id}:parameter"
 
   # Lo mínimo que usa cada función. Lo que no aparece aquí queda negado.
   permisos = {
     api = [
       { acciones = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"], recurso = aws_dynamodb_table.alertas.arn },
       { acciones = ["dynamodb:Query"], recurso = local.indice_arn },
-      { acciones = ["ssm:GetParameter"], recurso = local.jwt_arn },
+      { acciones = ["ssm:GetParameter"], recurso = "${local.ssm_arn}${var.jwt_parametro}" },
     ]
     programador = [
       { acciones = ["dynamodb:Query"], recurso = local.indice_arn },
       { acciones = ["dynamodb:GetItem"], recurso = aws_dynamodb_table.alertas.arn },
       { acciones = ["sqs:SendMessage"], recurso = aws_sqs_queue.avisos.arn },
     ]
-    notificador = [
+    notificador = concat([
       { acciones = ["dynamodb:GetItem", "dynamodb:UpdateItem"], recurso = aws_dynamodb_table.alertas.arn },
       { acciones = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"], recurso = aws_sqs_queue.avisos.arn },
-    ]
+      ], local.por_correo ? [
+      { acciones = ["ssm:GetParameter"], recurso = "${local.ssm_arn}${var.resend_parametro}" },
+    ] : [])
   }
 }
 

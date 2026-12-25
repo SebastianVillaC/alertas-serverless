@@ -65,7 +65,7 @@ export class EnvioRespuesta implements Record<keyof Envio, unknown> {
   @ApiProperty({ format: 'uuid' }) tareaId!: string;
   @ApiProperty({ format: 'uuid' }) reglaId!: string;
   @ApiProperty({ format: 'date' }) fechaAviso!: string;
-  @ApiProperty({ enum: ['webhook'] }) canal!: Envio['canal'];
+  @ApiProperty({ enum: ['webhook', 'correo'] }) canal!: Envio['canal'];
   @ApiProperty({ enum: ['en_proceso', 'enviado', 'fallido'] }) estado!: Envio['estado'];
   @ApiProperty() intentos!: number;
   @ApiProperty({ type: String, nullable: true }) ultimoError!: string | null;

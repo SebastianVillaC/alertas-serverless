@@ -51,7 +51,9 @@ jobs:
     env:
       ACCION: ${{ inputs.accion }}
       TF_IN_AUTOMATION: 'true'
+      TF_VAR_canal: ${{ vars.CANAL || 'webhook' }}
       TF_VAR_webhook_url: ${{ secrets.WEBHOOK_URL }}
+      TF_VAR_correo_remitente: ${{ secrets.CORREO_REMITENTE }}
       TF_VAR_correo_alertas: ${{ secrets.CORREO_ALERTAS }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

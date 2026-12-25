@@ -16,10 +16,14 @@ export interface ConfiguracionProgramador extends ConfiguracionTabla {
 }
 
 export interface ConfiguracionNotificador extends ConfiguracionTabla {
-  readonly webhookUrl: string;
-  readonly webhookEsperaMs: number;
+  readonly destino: Destino;
+  readonly esperaMs: number;
   readonly reservaMs: number;
 }
+
+export type Destino =
+  | { readonly canal: 'webhook'; readonly url: string }
+  | { readonly canal: 'correo'; readonly remitente: string; readonly clave: string };
 
 export function configuracionApi(env: Entorno = process.env): ConfiguracionApi {
   const secretoJwt = obligatoria(env, 'JWT_SECRETO');
@@ -32,15 +36,24 @@ export function configuracionProgramador(env: Entorno = process.env): Configurac
 }
 
 export function configuracionNotificador(env: Entorno = process.env): ConfiguracionNotificador {
-  const webhookUrl = obligatoria(env, 'WEBHOOK_URL');
-  const { protocol, hostname } = new URL(webhookUrl);
+  const esperaMs = positiva(env, 'ENVIO_ESPERA_MS');
+  const reservaMs = positiva(env, 'RESERVA_MS');
+  if (reservaMs <= esperaMs) throw new Error('RESERVA_MS debe ser mayor que ENVIO_ESPERA_MS');
+  return { ...configuracionTabla(env), destino: configuracionDestino(env), esperaMs, reservaMs };
+}
+
+function configuracionDestino(env: Entorno): Destino {
+  const canal = env['CANAL'] || 'webhook';
+  if (canal === 'correo') {
+    return { canal, remitente: obligatoria(env, 'CORREO_REMITENTE'), clave: obligatoria(env, 'RESEND_CLAVE') };
+  }
+  if (canal !== 'webhook') throw new Error('CANAL debe ser webhook o correo');
+
+  const url = obligatoria(env, 'WEBHOOK_URL');
+  const { protocol, hostname } = new URL(url);
   // El aviso lleva datos personales: sin cifrar, solo dentro del mismo equipo.
   if (protocol !== 'https:' && hostname !== '127.0.0.1') throw new Error('WEBHOOK_URL debe usar https');
-
-  const webhookEsperaMs = positiva(env, 'WEBHOOK_ESPERA_MS');
-  const reservaMs = positiva(env, 'RESERVA_MS');
-  if (reservaMs <= webhookEsperaMs) throw new Error('RESERVA_MS debe ser mayor que WEBHOOK_ESPERA_MS');
-  return { ...configuracionTabla(env), webhookUrl, webhookEsperaMs, reservaMs };
+  return { canal, url };
 }
 
 function configuracionTabla(env: Entorno): ConfiguracionTabla {

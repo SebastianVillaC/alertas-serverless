@@ -40,7 +40,7 @@ beforeAll(async () => {
     AWS_ENDPOINT_URL_SQS: 'http://127.0.0.1:9324',
     COLA_URL: colas.url,
     WEBHOOK_URL: `http://127.0.0.1:${(receptor.servidor.address() as AddressInfo).port}/avisos`,
-    WEBHOOK_ESPERA_MS: '300',
+    ENVIO_ESPERA_MS: '300',
     RESERVA_MS: '600',
   });
   programador = jest.requireActual<Programador>('../../src/lambdas/programador').handler;
